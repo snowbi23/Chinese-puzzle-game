@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Profile</title>
+    <link rel="stylesheet" href="../css/profile.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css"
+      crossorigin="anonymous"
+    />
+  </head>
+  <body>
+    <div class="container">
+      <button id="back-button"><i class="fas fa-arrow-left"></i></button>
+      <h2>User Profile</h2>
+      <div id="profile-section">
+        <div class="profile-info">
+          <p>
+            <strong>Username:</strong>
+            <span id="username" class="profile-info-value">Loading...</span>
+          </p>
+          <p>
+            <strong>Email:</strong>
+            <span id="email" class="profile-info-value">Loading...</span>
+          </p>
+          <p>
+            <strong>Password:</strong>
+            <span id="password" class="profile-info-value">••••••••</span>
+            <button id="show-password-btn" onclick="togglePasswordVisibility()">
+              <i id="password-icon" class="fas fa-eye"></i>
+              <!-- Eye icon from Font Awesome -->
+              <span id="password-btn-text">Show</span>
+              <!-- Button text -->
+            </button>
+          </p>
+        </div>
+        <button id="edit-profile-btn">Edit Information</button>
+      </div>
+      <div id="statistics-section">
+        <h3>User Statistics</h3>
+        <div class="statistic-container">
+          <p><strong>Level:</strong> <span id="user-level">Loading...</span></p>
+        </div>
+        <div class="statistic-container">
+          <p><strong>Time:</strong> <span id="user-time">Loading...</span></p>
+        </div>
+        <!-- Add more statistics as needed -->
+      </div>
+    </div>
+    <div id="edit-profile-modal" class="modal">
+      <div class="modal-content">
+        <span class="close">&times;</span>
+        <h2>Edit Profile Information</h2>
+        <form id="edit-profile-form" novalidate>
+          <label for="new-username">New Username:</label>
+          <input
+            type="text"
+            id="new-username"
+            name="new-username"
+            class="login-input"
+            required
+          /><br />
+          <label for="new-email">New Email:</label>
+          <input
+            type="email"
+            id="new-email"
+            name="new-email"
+            class="login-input"
+            required
+          /><br />
+          <label for="new-password">New Password:</label>
+          <input
+            type="password"
+            id="new-password"
+            name="new-password"
+            class="login-input"
+            required
+          /><br />
+          <input type="submit" value="Update" class="login-button" />
+          <!-- Remove unnecessary text -->
+        </form>
+      </div>
+    </div>
+
+    <script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var profileSection = document.getElementById("profile-section");
+    var editProfileBtn = document.getElementById("edit-profile-btn");
+    var editProfileModal = document.getElementById("edit-profile-modal");
+    var closeBtn = document.querySelector(".modal-content .close");
+
+    // Show edit profile modal when edit button is clicked
+    editProfileBtn.onclick = function () {
+      editProfileModal.style.display = "block";
+    };
+
+    // Close the edit profile modal when the close button is clicked
+    closeBtn.onclick = function () {
+      editProfileModal.style.display = "none";
+    };
+
+    // Close the edit profile modal when the user clicks outside of it
+    window.onclick = function (event) {
+      if (event.target == editProfileModal) {
+        editProfileModal.style.display = "none";
+      }
+    };
+
+    // Fetch user profile information using AJAX
+    var xhr = new XMLHttpRequest();
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState === XMLHttpRequest.DONE) {
+        if (xhr.status === 200) {
+          userData = JSON.parse(xhr.responseText);
+          document.getElementById("username").textContent =
+            userData.username;
+          document.getElementById("email").textContent = userData.full_name; // Display full name instead of email
+          // Store password in a global variable for later use
+          userData.password = userData.password;
+        } else {
+          console.error("Failed to fetch user profile:", xhr.status);
+        }
+      }
+    };
+    xhr.open("GET", "../php/getUserProfile.php", true);
+    xhr.send();
+
+    // Update profile information when the form is submitted
+    document.getElementById("edit-profile-form").onsubmit = function (
+      event
+    ) {
+      event.preventDefault();
+      // Get new user information from the form
+      var newUsername = document.getElementById("new-username").value;
+      var newEmail = document.getElementById("new-email").value;
+      var newPassword = document.getElementById("new-password").value;
+
+      // Update user interface with the new information
+      document.getElementById("username").textContent =
+        newUsername || userData.username;
+      document.getElementById("email").textContent =
+        newEmail || userData.full_name; // Display full name instead of email
+      document.getElementById("password").textContent =
+        newPassword || userData.password;
+
+      // Update user information in the XML file
+      var updateXhr = new XMLHttpRequest();
+      updateXhr.onreadystatechange = function () {
+        if (updateXhr.readyState === XMLHttpRequest.DONE) {
+          if (updateXhr.status === 200) {
+            console.log("User information updated successfully.");
+            // Update user information in the XML file
+            // Update the displayed information based on user input
+            userData.username = newUsername || userData.username;
+            userData.full_name = newEmail || userData.full_name; // Update full name instead of email
+            userData.password = newPassword || userData.password;
+          } else {
+            console.error(
+              "Failed to update user information:",
+              updateXhr.status
+            );
+          }
+        }
+      };
+      updateXhr.open("POST", "../php/updateUserProfile.php", true);
+      updateXhr.setRequestHeader("Content-Type", "application/json");
+      updateXhr.send(
+        JSON.stringify({
+          username: newUsername,
+          email: newEmail,
+          password: newPassword,
+        })
+      );
+
+      // Close the edit profile modal
+      editProfileModal.style.display = "none";
+    };
+  });
+
+    </script>
+  </body>
+</html>
